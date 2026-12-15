@@ -1,0 +1,30 @@
+/* Pairlight page frame: the game itself is one canvas, centred. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background: radial-gradient(1200px 700px at 50% 30%, #3d2c63 0%, #241b38 70%);
+  font-family: Verdana, Geneva, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stage { width: min(1280px, 100vw); padding: 10px; }
+canvas#game {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.caption {
+  color: #9a86c4;
+  text-align: center;
+  font-size: 14px;
+  margin: 10px 0 0;
+}
+body.shot .caption { display: none; }
+body.shot .stage { padding: 0; width: 1280px; }
+body.shot canvas#game { border-radius: 0; box-shadow: none; }

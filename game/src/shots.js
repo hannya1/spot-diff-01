@@ -23,16 +23,19 @@ export function applyShot(state, name, now) {
     state.timeLeft = 41;
     state.hintReadyAt = 0;
     useHint(state, now);
+    state.lensOn = true;
     state.hintPulse.until = now + 30;
     state.messageUntil = now + 30;
   } else if (name === 'complete') {
-    loadScene(state, 0, now - 60);
-    state.score = 1750;
-    for (const id of ['moon', 'clock', 'shade', 'mug', 'book', 'tail', 'picture']) {
+    loadScene(state, 3, now - 90);
+    state.score = 6400;
+    state.totalFound = 27;
+    for (const id of ['sign', 'board', 'clock', 'signal', 'lamp', 'stripe',
+      'passenger', 'poster', 'suitcase', 'umbrella']) {
       find(state, id, now - 3);
     }
-    state.timeLeft = 58;
-    find(state, 'yarn', now - 0.2); // final find -> clear overlay
+    state.timeLeft = 47;
+    find(state, 'cat', now - 0.2); // final find -> win overlay
   } else {
     return false;
   }

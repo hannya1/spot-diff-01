@@ -4,7 +4,7 @@ import { rr, fillRR, circ, ell, poly, line, text, vGrad, glow, star, seeded } fr
 export const marketScene = {
   id: 'market',
   name: 'Lantern Market Lane',
-  sub: 'Scene 2 of 3 · busier',
+  sub: 'Scene 2 of 4 · busier',
   seconds: 140,
   diffs: [
     { id: 'lantern', x: 300, y: 84, r: 40, label: 'the middle lantern changed colour' },

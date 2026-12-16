@@ -4,7 +4,7 @@ import { rr, fillRR, circ, ell, poly, line, text, vGrad, glow, star, seeded } fr
 export const harborScene = {
   id: 'harbor',
   name: 'Harbor at Dawn',
-  sub: 'Scene 3 of 3 · sharp eyes',
+  sub: 'Scene 3 of 4 · sharp eyes',
   seconds: 130,
   diffs: [
     { id: 'sail', x: 204, y: 296, r: 46, label: 'the big sail lost its stripe' },

@@ -21,6 +21,7 @@ export function buttonAt(x, y, mode) {
   if (mode !== 'play' && mode !== 'paused') {
     return inButton(x, y, BUTTONS.primary) ? 'primary' : null;
   }
+  if (inButton(x, y, BUTTONS.lens, -52)) return 'lens';
   if (inButton(x, y, BUTTONS.hint, -52)) return 'hint';
   if (inButton(x, y, BUTTONS.pause, -52)) return 'pause';
   if (inButton(x, y, BUTTONS.restart, -52)) return 'restart';
@@ -45,6 +46,10 @@ export function attachInput(canvas, handlers) {
   canvas.addEventListener('pointerdown', (event) => {
     const p = toView(event);
     handlers.onPointer(p.x, p.y);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    const p = toView(event);
+    if (handlers.onMove) handlers.onMove(p.x, p.y);
   });
   window.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();

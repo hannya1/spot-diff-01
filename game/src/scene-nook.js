@@ -4,7 +4,7 @@ import { rr, fillRR, circ, ring, ell, poly, line, text, vGrad, glow, star, seede
 export const nookScene = {
   id: 'nook',
   name: 'The Reading Nook',
-  sub: 'Scene 1 of 3 · warm-up',
+  sub: 'Scene 1 of 4 · warm-up',
   seconds: 150,
   diffs: [
     { id: 'moon', x: 128, y: 108, r: 42, label: 'the moon changed phase' },

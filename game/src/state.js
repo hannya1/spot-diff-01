@@ -3,8 +3,9 @@ import { RULES } from './config.js';
 import { nookScene } from './scene-nook.js';
 import { marketScene } from './scene-market.js';
 import { harborScene } from './scene-harbor.js';
+import { stationScene } from './scene-station.js';
 
-export const SCENES = [nookScene, marketScene, harborScene];
+export const SCENES = [nookScene, marketScene, harborScene, stationScene];
 
 export function newGame() {
   return {
@@ -27,6 +28,9 @@ export function newGame() {
     startedAt: 0,
     elapsed: 0,
     totalFound: 0,
+    lensOn: false,
+    sceneMistakes: 0,
+    sceneHints: 0,
   };
 }
 
@@ -49,6 +53,8 @@ export function loadScene(state, index, now) {
   state.hintPulse = null;
   state.wrongFlash = null;
   state.hintReadyAt = now + 4;
+  state.sceneMistakes = 0;
+  state.sceneHints = 0;
   state.mode = 'play';
 }
 
@@ -78,6 +84,7 @@ export function clickAt(state, x, y, panel, now) {
   }
   if (diff) return 'again'; // already marked: no penalty
   state.mistakes += 1;
+  state.sceneMistakes += 1;
   state.streak = 0;
   state.score = Math.max(0, state.score - RULES.wrongScorePenalty);
   state.timeLeft = Math.max(0, state.timeLeft - RULES.wrongPenaltySeconds);
@@ -97,6 +104,7 @@ export function useHint(state, now) {
   const diff = open.slice().sort((a, b) =>
     Math.hypot(a.x - 300, a.y - 260) - Math.hypot(b.x - 300, b.y - 260))[0];
   state.hintsUsed += 1;
+  state.sceneHints += 1;
   state.streak = 0;
   state.score = Math.max(0, state.score - RULES.hintScoreCost);
   state.hintReadyAt = now + RULES.hintCooldownSeconds;
@@ -116,4 +124,15 @@ export function tick(state, dt, now) {
   const after = Math.ceil(state.timeLeft);
   if (after !== before && after <= 10) return 'tick';
   return null;
+}
+
+// Star rating for a cleared scene: clean eyes earn three.
+export function sceneStars(state) {
+  if (state.sceneMistakes <= 2 && state.sceneHints === 0) return 3;
+  if (state.sceneMistakes <= 5 && state.sceneHints <= 1) return 2;
+  return 1;
+}
+export function accuracy(state) {
+  const tries = state.totalFound + state.mistakes;
+  return tries ? Math.round((state.totalFound / tries) * 100) : 100;
 }

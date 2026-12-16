@@ -18,6 +18,9 @@ let last = performance.now() / 1000;
 
 const shot = new URLSearchParams(location.search).get('shot');
 const shotMode = applyShot(state, shot, last);
+if (shot === 'hint' && state.hintPulse) {
+  aim.panel = 1; aim.x = state.hintPulse.diff.x; aim.y = state.hintPulse.diff.y; aimVisible = true;
+}
 if (shotMode) { document.body.classList.add('shot'); last = performance.now() / 1000; }
 
 function primaryAction(now) {
@@ -41,6 +44,7 @@ function onPointer(x, y) {
   const now = performance.now() / 1000;
   const button = buttonAt(x, y, state.mode);
   if (button === 'primary') return primaryAction(now);
+  if (button === 'lens') { state.lensOn = !state.lensOn; aimVisible = true; return; }
   if (button === 'hint') return doHint(now);
   if (button === 'pause') {
     if (state.mode === 'play') state.mode = 'paused';
@@ -80,7 +84,8 @@ function onKey(key, shift) {
   else if (key === 'enter' || key === ' ') {
     if (state.mode === 'play' && aimVisible) resolveClick({ ...aim }, now);
     else primaryAction(now);
-  } else if (key === 'h') doHint(now);
+  } else if (key === 'z') { state.lensOn = !state.lensOn; aimVisible = true; }
+  else if (key === 'h') doHint(now);
   else if (key === 'p') {
     if (state.mode === 'play') state.mode = 'paused';
     else if (state.mode === 'paused') state.mode = 'play';
@@ -88,7 +93,13 @@ function onKey(key, shift) {
   else if (key === 'm') sfx.setMuted(!sfx.isMuted());
 }
 
-attachInput(canvas, { onPointer, onKey });
+attachInput(canvas, {
+  onPointer, onKey,
+  onMove(x, y) {
+    const hit = panelAt(x, y);
+    if (hit) { aim.panel = hit.panel; aim.x = hit.x; aim.y = hit.y; if (state.lensOn) aimVisible = true; }
+  },
+});
 
 function frame() {
   const now = performance.now() / 1000;

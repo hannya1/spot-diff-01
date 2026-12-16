@@ -12,6 +12,6 @@ export const RULES = {
   timeBonusPerSecond: 4,
   markerPopSeconds: 0.55,
 };
-export const KEYS_HELP = 'Click either picture  ·  H hint  ·  P pause  ·  R restart  ·  M mute  ·  Arrows + Enter aim';
+export const KEYS_HELP = 'Click either picture  ·  Z twin lens  ·  H hint  ·  P pause  ·  R restart  ·  M mute  ·  Arrows + Enter aim';
 export const TITLE = 'PAIRLIGHT';
 export const TAGLINE = 'spot the twin differences';

@@ -1,9 +1,10 @@
 // Rendering: HUD, the twin panels, found markers, hint pulse and overlays.
 import { VIEW, PANEL, RULES, TITLE, TAGLINE, KEYS_HELP } from './config.js';
 import { rr, fillRR, circ, ring, ell, poly, line, text, vGrad, glow, star } from './draw-kit.js';
-import { SCENES, scene, remaining } from './state.js';
+import { SCENES, scene, remaining, sceneStars, accuracy } from './state.js';
 
 export const BUTTONS = {
+  lens: { x: 938, y: 66, w: 62, h: 44, label: 'LENS' },
   hint: { x: 1010, y: 66, w: 118, h: 44, label: 'HINT' },
   pause: { x: 1138, y: 66, w: 52, h: 44, label: 'II' },
   restart: { x: 1198, y: 66, w: 58, h: 44, label: 'R' },
@@ -22,16 +23,17 @@ export function draw(ctx, state, now, aim) {
   drawPanel(ctx, state, now, 0, PANEL.leftX + shake);
   drawPanel(ctx, state, now, 1, PANEL.rightX + shake);
   drawFooter(ctx, state, now);
-  if (aim && state.mode === 'play') drawAim(ctx, aim, now);
+  if (aim && state.mode === 'play' && state.lensOn) drawLens(ctx, state, aim, now);
+  else if (aim && state.mode === 'play') drawAim(ctx, aim, now);
   if (state.mode === 'title') drawTitle(ctx, state, now);
   if (state.mode === 'paused') drawOverlay(ctx, 'Paused', 'Press P or click to keep hunting', 'RESUME');
   if (state.mode === 'clear') {
     drawOverlay(ctx, `${scene(state).name} — clear!`,
-      `Score ${state.score} · next: ${SCENES[state.sceneIndex + 1].name}`, 'NEXT SCENE');
+      `${'★'.repeat(sceneStars(state))}${'☆'.repeat(3 - sceneStars(state))} · score ${state.score} · accuracy ${accuracy(state)}% · next: ${SCENES[state.sceneIndex + 1].name}`, 'NEXT SCENE');
   }
   if (state.mode === 'win') {
     drawOverlay(ctx, 'Every twin found!',
-      `Final score ${state.score} · best streak x${state.bestStreak} · ${state.mistakes} wrong clicks · ${state.hintsUsed} hints`,
+      `Final score ${state.score} · accuracy ${accuracy(state)}% · best streak x${state.bestStreak} · ${state.mistakes} wrong · ${state.hintsUsed} hints`,
       'PLAY AGAIN');
   }
   if (state.mode === 'lose') {
@@ -58,11 +60,11 @@ function drawHud(ctx, state, now) {
     if (state.found.has(d.id)) star(ctx, x, 88, 4.4, '#1d4d2e');
   });
   // score + streak
-  text(ctx, `SCORE ${state.score}`, 884, 36, 26, '#fdf6e3', 'center', 800, 'Verdana, sans-serif');
+  text(ctx, `SCORE ${state.score}`, 832, 36, 24, '#fdf6e3', 'center', 800, 'Verdana, sans-serif');
   const streakCol = state.streak >= 3 ? '#ffb703' : '#cbb8e8';
   text(ctx, state.streak > 1 ? `STREAK x${state.streak}` : 'find one to start a streak',
-    884, 68, 16, streakCol, 'center', 700, 'Verdana, sans-serif');
-  if (state.streak >= 3) star(ctx, 884 + 92, 66, 11, '#ffb703');
+    832, 68, 16, streakCol, 'center', 700, 'Verdana, sans-serif');
+  if (state.streak >= 3) star(ctx, 832 + 74, 66, 11, '#ffb703');
   // timer bar
   const frac = Math.max(0, state.timeLeft / sc.seconds);
   fillRR(ctx, 24, 98, 1232, 16, 8, '#3d2c63');
@@ -70,7 +72,8 @@ function drawHud(ctx, state, now) {
   const barCol = urgent ? (Math.floor(now * 3) % 2 ? '#e63950' : '#ff8fa3') : '#7ee2a0';
   if (frac > 0) fillRR(ctx, 24, 98, 1232 * frac, 16, 8, barCol);
   const mm = Math.floor(state.timeLeft / 60), ss = Math.floor(state.timeLeft % 60);
-  text(ctx, `${mm}:${String(ss).padStart(2, '0')}`, 640, 106, 15, '#241b38', 'center', 800, 'Verdana, sans-serif');
+  fillRR(ctx, 612, 97, 56, 18, 9, 'rgba(36,27,56,0.85)');
+  text(ctx, `${mm}:${String(ss).padStart(2, '0')}`, 640, 106, 15, '#fdf6e3', 'center', 800, 'Verdana, sans-serif');
   drawButtons(ctx, state, now);
 }
 
@@ -78,6 +81,7 @@ function drawButtons(ctx, state, now) {
   const hintWait = Math.max(0, state.hintReadyAt - now);
   drawButton(ctx, BUTTONS.hint, hintWait > 0 ? `HINT ${Math.ceil(hintWait)}` : 'HINT (H)',
     hintWait > 0 ? '#4a3a6e' : '#e9b44c', hintWait > 0 ? '#9a86c4' : '#3a2a10');
+  drawButton(ctx, BUTTONS.lens, 'LENS', state.lensOn ? '#ffd166' : '#4a3a6e', state.lensOn ? '#3a2a10' : '#fdf6e3');
   drawButton(ctx, BUTTONS.pause, 'II', '#4a3a6e', '#fdf6e3');
   drawButton(ctx, BUTTONS.restart, 'R', '#4a3a6e', '#fdf6e3');
   text(ctx, `−${RULES.hintScoreCost} pts`, BUTTONS.hint.x + BUTTONS.hint.w / 2, 74, 12, '#9a86c4', 'center', 400, 'Verdana, sans-serif');
@@ -117,7 +121,8 @@ function drawMarkers(ctx, state, now) {
     ring(ctx, d.x, d.y, r, 'rgba(255,255,255,0.9)', 7);
     ring(ctx, d.x, d.y, r, '#2ecc71', 4.4);
     // check badge
-    const bx = d.x + r * 0.72, by = d.y - r * 0.72;
+    const bx = Math.max(17, Math.min(583, d.x + r * 0.72));
+    const by = Math.max(17, Math.min(503, d.y - r * 0.72));
     circ(ctx, bx, by, 14, '#2ecc71');
     ring(ctx, bx, by, 14, '#ffffff', 3);
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -191,14 +196,15 @@ function drawTitle(ctx, state, now) {
     ['The Reading Nook', '8 differences'],
     ['Lantern Market Lane', '9 differences'],
     ['Harbor at Dawn', '10 differences'],
+    ['The Rainy Station', '11 differences'],
   ];
   cards.forEach(([name, sub], i) => {
-    const x = 250 + i * 270;
-    fillRR(ctx, x, 356, 240, 84, 16, '#3d2c63');
-    ctx.strokeStyle = ['#e9b44c', '#ff8fa3', '#8ecae6'][i]; ctx.lineWidth = 2.6;
-    rr(ctx, x, 356, 240, 84, 16); ctx.stroke();
-    text(ctx, name, x + 120, 388, 20, '#fdf6e3', 'center', 700, 'Georgia, serif');
-    text(ctx, sub, x + 120, 416, 16, '#cbb8e8', 'center', 400, 'Verdana, sans-serif');
+    const x = 66 + i * 294;
+    fillRR(ctx, x, 356, 272, 84, 16, '#3d2c63');
+    ctx.strokeStyle = ['#e9b44c', '#ff8fa3', '#8ecae6', '#a8dadc'][i]; ctx.lineWidth = 2.6;
+    rr(ctx, x, 356, 272, 84, 16); ctx.stroke();
+    text(ctx, name, x + 136, 388, 20, '#fdf6e3', 'center', 700, 'Georgia, serif');
+    text(ctx, sub, x + 136, 416, 16, '#cbb8e8', 'center', 400, 'Verdana, sans-serif');
   });
   drawPrimary(ctx, 'START HUNTING', now);
   text(ctx, KEYS_HELP, 640, 580, 17, '#9a86c4', 'center', 400, 'Verdana, sans-serif');
@@ -229,4 +235,24 @@ function drawPrimary(ctx, label, now) {
   fillRR(ctx, -b.w / 2, -b.h / 2, b.w, b.h, 18, '#e9b44c');
   text(ctx, label, 0, 2, 27, '#3a2a10', 'center', 800, 'Verdana, sans-serif');
   ctx.restore();
+}
+
+// Twin Lens: a 2.1x magnifier that follows the pointer / aim, so subtle
+// differences stay fair on small screens without giving the answer away.
+function drawLens(ctx, state, aim, now) {
+  const sc = scene(state);
+  const ox = aim.panel === 0 ? PANEL.leftX : PANEL.rightX;
+  const cx = ox + aim.x, cy = PANEL.top + aim.y, R = 94, zoom = 2.1;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  ctx.translate(cx, cy); ctx.scale(zoom, zoom); ctx.translate(-aim.x, -aim.y);
+  sc.paint(ctx, aim.panel === 1 ? new Set(sc.diffs.map((d) => d.id)) : new Set());
+  drawMarkers(ctx, state, now);
+  ctx.restore();
+  ring(ctx, cx, cy, R, 'rgba(255,255,255,0.9)', 8);
+  ring(ctx, cx, cy, R, '#ffd166', 4.5);
+  line(ctx, cx + R * 0.72, cy + R * 0.72, cx + R * 1.25, cy + R * 1.25, '#ffd166', 13);
+  circ(ctx, cx, cy, 3.5, '#e63950');
+  fillRR(ctx, cx - 52, cy - R - 30, 104, 24, 12, 'rgba(36,27,56,0.92)');
+  text(ctx, 'TWIN LENS 2.1x', cx, cy - R - 18, 13, '#ffd166', 'center', 800, 'Verdana, sans-serif');
 }
